@@ -1,0 +1,28 @@
+{
+  "models": {
+    "embedding": "./models/bge-small-zh-v1.5-f16.gguf",
+    "generation": "./models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "n_gpu_layers": 99
+  },
+  "document": {
+    "chunk_size": 800,
+    "overlap_size": 100
+  },
+  "retrieval": {
+    "top_k": 5
+  },
+  "generation": {
+    "n_ctx": 4096,
+    "n_batch": 4096,
+    "n_ubatch": 4096,
+    "max_output_tokens": 400,
+    "temperature": 0.1,
+    "top_k": 20,
+    "top_p": 0.5
+  },
+  "embedding": {
+    "n_ctx": 512,
+    "n_batch": 512,
+    "n_ubatch": 1024
+  }
+}
