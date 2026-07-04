@@ -1,5 +1,7 @@
 # MRAG — 基于 llama.cpp 的本地 RAG 问答系统
 
+[![CI](https://github.com/superreddrill/mrag/actions/workflows/ci.yml/badge.svg)](https://github.com/superreddrill/mrag/actions/workflows/ci.yml)
+
 一个完整的本地检索增强生成（RAG）问答系统，使用 llama.cpp 的 C API 作为推理后端，支持离线建库（多文档合并）与在线问答（配置热切换）两种模式，适配 **Windows (MSVC)** 与 **Linux (GCC)** 双平台。
 
 
