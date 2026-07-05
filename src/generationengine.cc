@@ -1,18 +1,19 @@
 #include "generationengine.h"
-
 #include <algorithm>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 
-GenerationEngine::GenerationEngine(const AppConfig &config)
-    : LlamaModelBase(config.gen_model_path, config, ModelMode::Generation) {
+GenerationEngine::GenerationEngine(const std::shared_ptr<AppConfig> &config)
+    : LlamaModelBase(config->gen_model_path, config, ModelMode::Generation)
+{
 }
 
 std::string GenerationEngine::generateStream(
     const std::string &query,
     const std::vector<const Chunk *> &chunks,
-    const TokenCallback &on_token) {
+    const TokenCallback &on_token)
+{
 
     // 1. 清空 KV Cache（新版 API：通过 llama_get_memory 获取 memory 对象再清除）
     llama_memory_seq_rm(llama_get_memory(ctx_), 0, 0, -1);
@@ -26,8 +27,9 @@ std::string GenerationEngine::generateStream(
     // 4. Tokenize 完整 Prompt
     std::vector<llama_token> prompt_tokens = tokenize(prompt, true, true);
 
-    int n_ctx = config_.gen_n_ctx;
-    if (static_cast<int>(prompt_tokens.size()) > n_ctx) {
+    int n_ctx = config_->gen_n_ctx;
+    if (static_cast<int>(prompt_tokens.size()) > n_ctx)
+    {
         std::cerr << "[Generation] 警告：Prompt 长度 (" << prompt_tokens.size()
                   << ") 超出上下文窗口 (" << n_ctx << ")，跳过本次推理" << std::endl;
         return "";
@@ -38,12 +40,13 @@ std::string GenerationEngine::generateStream(
     // 5. Prompt Prefill：全部 tokens 装 batch，仅最后一个开启 logits
     llama_batch batch = llama_batch_init(n_prompt_tokens, 0, 1);
 
-    for (int i = 0; i < n_prompt_tokens; ++i) {
-        batch.token   [i] = prompt_tokens[static_cast<size_t>(i)];
-        batch.pos     [i] = i;
+    for (int i = 0; i < n_prompt_tokens; ++i)
+    {
+        batch.token[i] = prompt_tokens[static_cast<size_t>(i)];
+        batch.pos[i] = i;
         batch.n_seq_id[i] = 1;
-        batch.seq_id  [i][0] = 0;
-        batch.logits  [i] = (i == n_prompt_tokens - 1) ? 1 : 0;
+        batch.seq_id[i][0] = 0;
+        batch.logits[i] = (i == n_prompt_tokens - 1) ? 1 : 0;
     }
     batch.n_tokens = n_prompt_tokens;
 
@@ -51,7 +54,8 @@ std::string GenerationEngine::generateStream(
     int ret = llama_decode(ctx_, batch);
     llama_batch_free(batch);
 
-    if (ret != 0) {
+    if (ret != 0)
+    {
         std::cerr << "[Generation] Prefill 阶段 llama_decode 失败，返回码: " << ret << std::endl;
         return "";
     }
@@ -61,35 +65,41 @@ std::string GenerationEngine::generateStream(
     sampler_params.no_perf = false;
 
     llama_sampler *sampler = llama_sampler_chain_init(sampler_params);
-    if (!sampler) {
+    if (!sampler)
+    {
         std::cerr << "[Generation] 无法创建采样器链" << std::endl;
         return "";
     }
 
     // 按顺序添加采样器
-    if (config_.top_k_sampler > 0) {
-        llama_sampler_chain_add(sampler, llama_sampler_init_top_k(config_.top_k_sampler));
+    if (config_->top_k_sampler > 0)
+    {
+        llama_sampler_chain_add(sampler, llama_sampler_init_top_k(config_->top_k_sampler));
     }
-    if (config_.top_p > 0.0f && config_.top_p < 1.0f) {
-        llama_sampler_chain_add(sampler, llama_sampler_init_top_p(config_.top_p, 1));
+    if (config_->top_p > 0.0f && config_->top_p < 1.0f)
+    {
+        llama_sampler_chain_add(sampler, llama_sampler_init_top_p(config_->top_p, 1));
     }
-    if (config_.temperature > 0.0f) {
-        llama_sampler_chain_add(sampler, llama_sampler_init_temp(config_.temperature));
+    if (config_->temperature > 0.0f)
+    {
+        llama_sampler_chain_add(sampler, llama_sampler_init_temp(config_->temperature));
     }
     llama_sampler_chain_add(sampler, llama_sampler_init_dist(114514));
 
     // 7. 自回归生成循环
     std::ostringstream full_response;
-    int max_tokens   = config_.max_output_tokens;
-    int n_generated   = 0;
-    bool eog_reached  = false;
+    int max_tokens = config_->max_output_tokens;
+    int n_generated = 0;
+    bool eog_reached = false;
 
-    while (n_generated < max_tokens && !eog_reached) {
+    while (n_generated < max_tokens && !eog_reached)
+    {
         // 采样下一个 token
         llama_token token_id = llama_sampler_sample(sampler, ctx_, -1);
 
         // 检测 EOG (End of Generation)
-        if (llama_vocab_is_eog(vocab_, token_id)) {
+        if (llama_vocab_is_eog(vocab_, token_id))
+        {
             eog_reached = true;
             break;
         }
@@ -97,8 +107,9 @@ std::string GenerationEngine::generateStream(
         // 解码 token 为文本
         char token_text[256];
         int n_chars = llama_token_to_piece(vocab_, token_id,
-                                            token_text, sizeof(token_text), 0, true);
-        if (n_chars < 0) {
+                                           token_text, sizeof(token_text), 0, true);
+        if (n_chars < 0)
+        {
             std::cerr << "[Generation] Token 转文本失败: " << token_id << std::endl;
             break;
         }
@@ -107,23 +118,25 @@ std::string GenerationEngine::generateStream(
         full_response << token_str;
 
         // 回调通知
-        if (on_token) {
+        if (on_token)
+        {
             on_token(token_str, false);
         }
 
         // 准备下一轮 batch：单 token
         llama_batch next_batch = llama_batch_init(1, 0, 1);
-        next_batch.token   [0] = token_id;
-        next_batch.pos     [0] = n_prompt_tokens + n_generated;
+        next_batch.token[0] = token_id;
+        next_batch.pos[0] = n_prompt_tokens + n_generated;
         next_batch.n_seq_id[0] = 1;
-        next_batch.seq_id  [0][0] = 0;
-        next_batch.logits  [0] = 1;
+        next_batch.seq_id[0][0] = 0;
+        next_batch.logits[0] = 1;
         next_batch.n_tokens = 1;
 
         ret = llama_decode(ctx_, next_batch);
         llama_batch_free(next_batch);
 
-        if (ret != 0) {
+        if (ret != 0)
+        {
             std::cerr << "[Generation] 推理循环中 decode 失败，返回码: " << ret << std::endl;
             break;
         }
@@ -135,7 +148,8 @@ std::string GenerationEngine::generateStream(
     llama_sampler_free(sampler);
 
     // 最终回调
-    if (on_token) {
+    if (on_token)
+    {
         on_token("", true);
     }
 
@@ -143,10 +157,12 @@ std::string GenerationEngine::generateStream(
 }
 
 std::string GenerationEngine::formatContext(
-    const std::vector<const Chunk *> &chunks) {
+    const std::vector<const Chunk *> &chunks)
+{
 
     std::ostringstream oss;
-    for (size_t i = 0; i < chunks.size(); ++i) {
+    for (size_t i = 0; i < chunks.size(); ++i)
+    {
         oss << "[参考片段 " << (i + 1) << "，出自《"
             << chunks[i]->metadata << "》]\n"
             << chunks[i]->text << "\n\n";
@@ -155,7 +171,8 @@ std::string GenerationEngine::formatContext(
 }
 
 std::string GenerationEngine::buildPrompt(
-    const std::string &query, const std::string &context) {
+    const std::string &query, const std::string &context)
+{
 
     std::ostringstream oss;
     oss << "<|im_start|>system\n"

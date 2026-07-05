@@ -15,7 +15,8 @@ public:
      * 加载嵌入模型，自动设置 embeddings=true 和 MEAN pooling
      * @param config 应用配置（决定上下文参数和模型路径）
      */
-    explicit EmbeddingEngine(const AppConfig &config);
+    explicit EmbeddingEngine(const std::shared_ptr<AppConfig>
+         &config);
 
     /**
      * 将文本转换为向量嵌入

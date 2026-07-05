@@ -14,9 +14,10 @@
  * MragApp：系统应用主体，协调各模块完成建库与问答两大流程
  * BackendGuard 利用 C++ 构造/析构顺序保证 llama_backend 正确初始化与释放
  */
-class MragApp {
+class MragApp
+{
 public:
-    MragApp()  = default;
+    MragApp() = default;
     ~MragApp() = default;
 
     /**
@@ -26,7 +27,7 @@ public:
      * @param db_path 输出数据库文件路径
      */
     void buildKnowledgeBase(const std::vector<std::string> &txt_paths,
-                             const std::string &db_path);
+                            const std::string &db_path);
 
     /**
      * 在线问答：加载数据库 -> 循环读取问题 -> 嵌入问题 -> 检索 -> 生成回答
@@ -37,15 +38,15 @@ public:
 
 private:
     // BackendGuard 必须在成员列表最前声明，保证最先构造、最后析构
-    struct BackendGuard {
+    struct BackendGuard
+    {
         BackendGuard();
         ~BackendGuard();
     };
     BackendGuard backend_guard_;
-
-    AppConfig                          config_;   // 以值存储，避免悬空引用
-    std::unique_ptr<EmbeddingEngine>   emb_engine_;
-    std::unique_ptr<GenerationEngine>  gen_engine_;
-    DocumentProcessor                  doc_proc_;
-    VectorDatabase                     db_;
+    std::shared_ptr<AppConfig> config_;
+    std::unique_ptr<EmbeddingEngine> emb_engine_;
+    std::unique_ptr<GenerationEngine> gen_engine_;
+    DocumentProcessor doc_proc_;
+    VectorDatabase db_;
 };

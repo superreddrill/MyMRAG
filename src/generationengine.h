@@ -20,7 +20,7 @@ public:
      * 加载生成模型，自动设置 embeddings=false
      * @param config 应用配置（决定上下文参数和模型路径）
      */
-    explicit GenerationEngine(const AppConfig &config);
+    explicit GenerationEngine(const std::shared_ptr<AppConfig> &config);
 
     /**
      * 流式 RAG 推理：将检索到的 Chunk 组装为 Prompt，逐步生成回答

@@ -3,6 +3,7 @@
 #include "config.h"
 
 #include <llama.h>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -10,7 +11,8 @@
  * 模型工作模式：嵌入 (Embedding) 或生成 (Generation)
  * 决定 llama_context 的初始化参数
  */
-enum class ModelMode {
+enum class ModelMode
+{
     Embedding,
     Generation
 };
@@ -20,7 +22,8 @@ enum class ModelMode {
  * 构造函数加载模型并创建上下文，析构函数按正确顺序释放资源
  * 禁用拷贝，允许移动
  */
-class LlamaModelBase {
+class LlamaModelBase
+{
 public:
     /**
      * 根据模式加载模型并创建推理上下文
@@ -30,7 +33,7 @@ public:
      * @throws std::runtime_error 若模型文件不存在
      */
     LlamaModelBase(const std::string &model_path,
-                   const AppConfig &config,
+                   const std::shared_ptr<AppConfig> &config,
                    ModelMode mode);
     virtual ~LlamaModelBase();
 
@@ -43,24 +46,24 @@ public:
     LlamaModelBase &operator=(LlamaModelBase &&other) noexcept;
 
     // 访问器
-    llama_model   *model()   const { return model_; }
-    llama_context *ctx()     const { return ctx_; }
+    llama_model *model() const { return model_; }
+    llama_context *ctx() const { return ctx_; }
     const llama_vocab *vocab() const { return vocab_; }
-    const AppConfig &config() const { return config_; }
-    ModelMode       mode()   const { return mode_; }
+    const std::shared_ptr<AppConfig> &config() const { return config_; }
+    ModelMode mode() const { return mode_; }
 
     /**
      * 工具方法：对文本进行 tokenize，返回 token 数组
      * 通过两次调用 llama_tokenize 获取精确 token 数
      */
     std::vector<llama_token> tokenize(const std::string &text,
-                                       bool add_special,
-                                       bool parse_special) const;
+                                      bool add_special,
+                                      bool parse_special) const;
 
 protected:
-    llama_model   *model_ = nullptr;
-    llama_context *ctx_   = nullptr;
+    llama_model *model_ = nullptr;
+    llama_context *ctx_ = nullptr;
     const llama_vocab *vocab_ = nullptr;
-    AppConfig      config_;
-    ModelMode      mode_;
+    std::shared_ptr<AppConfig> config_;
+    ModelMode mode_;
 };
