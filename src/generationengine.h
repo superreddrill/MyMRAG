@@ -3,7 +3,7 @@
 #include "chunk.h"
 #include "config.h"
 #include "llamamodel.h"
-
+#include "i_generation_engine.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -12,9 +12,8 @@
  * GenerationEngine：调用生成模型进行 RAG 推理的流式输出
  * 继承 LlamaModelBase 复用模型生命周期管理
  */
-using TokenCallback = std::function<void(const std::string &token, bool is_final)>;
 
-class GenerationEngine : public LlamaModelBase {
+class GenerationEngine : public LlamaModelBase,public IGenerationEngine{
 public:
     /**
      * 加载生成模型，自动设置 embeddings=false
@@ -32,7 +31,7 @@ public:
     std::string generateStream(const std::string &query,
                                 const std::vector<const Chunk *> &chunks,
                                 const TokenCallback &on_token = nullptr);
-
+    virtual ~GenerationEngine() = default;
 private:
     /**
      * 将 Chunk 列表格式化为带出处标注的上下文字符串

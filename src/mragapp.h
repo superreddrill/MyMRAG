@@ -35,7 +35,9 @@ public:
      * @param db_path 数据库文件路径
      */
     void chatLoop(const std::string &db_path);
-
+    void setEmbeddingEngine(std::unique_ptr<IEmbeddingEngine> engine);
+    void setGenerationEngine(std::unique_ptr<IGenerationEngine> engine);
+    void setConfig(std::shared_ptr<AppConfig> cfg);
 private:
     // BackendGuard 必须在成员列表最前声明，保证最先构造、最后析构
     struct BackendGuard
@@ -45,8 +47,8 @@ private:
     };
     BackendGuard backend_guard_;
     std::shared_ptr<AppConfig> config_;
-    std::unique_ptr<EmbeddingEngine> emb_engine_;
-    std::unique_ptr<GenerationEngine> gen_engine_;
+    std::unique_ptr<IEmbeddingEngine> emb_engine_;
+    std::unique_ptr<IGenerationEngine> gen_engine_;
     DocumentProcessor doc_proc_;
     VectorDatabase db_;
 };

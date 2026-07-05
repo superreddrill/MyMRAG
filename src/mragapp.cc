@@ -15,6 +15,18 @@ MragApp::BackendGuard::~BackendGuard()
     llama_backend_free();
 }
 
+void MragApp::setEmbeddingEngine(std::unique_ptr<IEmbeddingEngine> engine){
+    emb_engine_ = std::move(engine);
+}
+
+void MragApp::setGenerationEngine(std::unique_ptr<IGenerationEngine> engine){
+    gen_engine_ = std::move(engine);
+}
+
+void MragApp::setConfig(std::shared_ptr<AppConfig> cfg){
+    config_ = std::move(cfg);
+}
+
 // 辅助：从路径中提取文件名（不含扩展名），用作文档名
 static std::string extractDocName(const std::string &filepath)
 {
@@ -34,8 +46,6 @@ static std::string extractDocName(const std::string &filepath)
 void MragApp::buildKnowledgeBase(const std::vector<std::string> &txt_paths,
                                  const std::string &db_path)
 {
-    config_ = std::make_shared<AppConfig>(AppConfig::loadFromJson("config.json"));
-
     std::cout << "========================================" << std::endl;
     std::cout << "  MRAG 离线建库模式" << std::endl;
     std::cout << "========================================" << std::endl;
@@ -68,7 +78,7 @@ void MragApp::buildKnowledgeBase(const std::vector<std::string> &txt_paths,
 
     // Step 2: 初始化嵌入引擎（只加载一次，所有文档共用）
     std::cout << "[Step 2/4] 正在加载嵌入模型: " << config_->emb_model_path << std::endl;
-    emb_engine_.reset(new EmbeddingEngine(config_));
+    setEmbeddingEngine(std::make_unique<EmbeddingEngine>(config_));
     std::cout << "  嵌入模型加载完成" << std::endl;
 
     // Step 3: 逐块嵌入
@@ -105,8 +115,6 @@ void MragApp::buildKnowledgeBase(const std::vector<std::string> &txt_paths,
 // 在线问答流程（支持 /reload 热切换配置）
 void MragApp::chatLoop(const std::string &db_path)
 {
-    config_ = std::make_shared<AppConfig>(AppConfig::loadFromJson("config.json"));
-
     std::cout << "========================================" << std::endl;
     std::cout << "  MRAG 在线问答模式" << std::endl;
     std::cout << "========================================" << std::endl;
@@ -121,12 +129,12 @@ void MragApp::chatLoop(const std::string &db_path)
 
     // 初始化嵌入引擎
     std::cout << "[初始化] 正在加载嵌入模型: " << config_->emb_model_path << std::endl;
-    emb_engine_.reset(new EmbeddingEngine(config_));
+    setEmbeddingEngine(std::make_unique<EmbeddingEngine>(config_));
     std::cout << "[初始化] 嵌入模型加载完成" << std::endl;
 
     // 初始化生成引擎
     std::cout << "[初始化] 正在加载生成模型: " << config_->gen_model_path << std::endl;
-    gen_engine_.reset(new GenerationEngine(config_));
+    setGenerationEngine(std::make_unique<GenerationEngine>(config_));
     std::cout << "[初始化] 生成模型加载完成" << std::endl;
 
     std::cout << "\n========================================" << std::endl;
@@ -225,11 +233,11 @@ void MragApp::chatLoop(const std::string &db_path)
             // 重建需要重建的引擎
             if (need_rebuild_emb)
             {
-                emb_engine_.reset(new EmbeddingEngine(config_));
+                emb_engine_ = std::make_unique<EmbeddingEngine>(config_);
             }
             if (need_rebuild_gen)
             {
-                gen_engine_.reset(new GenerationEngine(config_));
+                gen_engine_ = std::make_unique<GenerationEngine>(config_);
             }
 
             if (hot_count == 0 && !need_rebuild_emb && !need_rebuild_gen)

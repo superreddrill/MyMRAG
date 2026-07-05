@@ -49,7 +49,10 @@ int main(int argc, char *argv[]) {
 
     try {
         MragApp app;
-
+        std::shared_ptr<AppConfig> cfg = std::make_shared<AppConfig>(AppConfig::loadFromJson("config.json"));
+        app.setEmbeddingEngine(std::make_unique<EmbeddingEngine>(cfg));
+        app.setGenerationEngine(std::make_unique<GenerationEngine>(cfg));
+        app.setConfig(cfg);
         if (std::strcmp(argv[1], "--ingest") == 0) {
             // 离线建库模式
             // 用法：--ingest <txt1> [txt2 ...] <db_path>
